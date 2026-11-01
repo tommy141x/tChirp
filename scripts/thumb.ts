@@ -46,8 +46,12 @@ const only = cliArg("format");
 const LAYERS: { file: string; thumb: string; banner: string }[] = [
   {
     file: "chirp.jpg",
-    // 2651x1172 source; at 3200 wide it stands 1415 tall, and `top` drops the car into the
+    // 3440x1440 source; at 3200 wide it stands 1340 tall, and `top` drops the car into the
     // lower half so the headline is not sitting on the roof.
+    //
+    // The source was 2651x1172 until 2026-10-31. A WIDER frame stands SHORTER at the same
+    // `width`, so replacing the art moves the subject vertically even when nothing here
+    // changes — re-render and look at it rather than trusting these offsets.
     thumb: `width: 3200px; left: -380px; top: 60px; border-radius: 0;
             filter: brightness(.52) saturate(.88) contrast(1.05);
             -webkit-mask-image: linear-gradient(to bottom, transparent 8%, rgba(0,0,0,.35) 26%, #000 44%);
