@@ -14,7 +14,6 @@ provider: "tebex"
 status: "published"
 media:
   - { type: "youtube", src: "9zvYlkjs2vs", alt: "tChirp in a patrol car" }
-  - { type: "image", src: "/assets/tChirp/thumb.jpg", alt: "tChirp" }
 coverImage: "/assets/tChirp/thumb.jpg"
 downloadUrl: "https://github.com/tommy141x/tChirp/releases/latest/download/tChirp.zip"
 pricing:
@@ -68,6 +67,7 @@ It is a reminder, not a siren controller: tChirp never turns a siren on or off. 
 - **Not a siren tone library.** The sounds are native GTA sound names, or a soundset from a resource you already have.
 - **Not a per-player sound.** The chirp is played from the vehicle with `PlaySoundFromEntity`, so every client near the car plays it positionally and it gets quieter as you walk away.
 - **Not usable without tLib.** tLib is free, and tChirp refuses to start below the version it declares rather than failing halfway down a file.
+- **Not something to add on top of tLS.** tLS already chirps on park, per vehicle, through its own `park_kill` rule and Chirp Tone setting. If you run tLS, use that — tChirp is for the servers that do not.
 
 </Bento>
 
@@ -150,9 +150,16 @@ Nothing else is configured. `Config.sirenSystem` defaults to `auto`, which casca
     Yes. MIT licensed, the full source in the download, nothing escrowed and nothing granted in your
     Keymaster, because there is no asset to grant.
   </FaqItem>
-  <FaqItem q="Do I have to run tLS to use it?">
-    No. It reads six siren systems and falls back to the plain GTA siren, so it works on a server with
-    no ELS at all. Only tLS and JLS are read through an export and therefore need a folder name in the
+  <FaqItem q="I already run tLS. Do I want this as well?">
+    No — install one or the other. tLS does the park chirp itself, per vehicle: `park_kill` fires when
+    a driver exits with the siren running, one rule turns it into a chirp, and its Sirens tab picks
+    the tone slot or holds the full siren for the whole chirp. Running both means two resources
+    chirping the same car. tChirp exists for the servers that are **not** on tLS.
+  </FaqItem>
+  <FaqItem q="Do I need any ELS at all to use it?">
+    No. It reads six siren systems — tLS, Luxart Vehicle Control, LVC Fleet, ELS-FiveM, JLS and
+    Advanced Lighting System — and falls back to the plain GTA siren, so it works on a server with no
+    ELS at all. Only tLS and JLS are read through an export and therefore need a folder name in the
     config; the other four are detected from events, which arrive under their own names however the
     sending resource is renamed.
   </FaqItem>
