@@ -19,7 +19,10 @@ function GetResourceMetadata() return '2.0.0' end
 local netHandlers = {}
 function RegisterNetEvent(name, fn) netHandlers[name] = fn end
 function AddEventHandler(name, fn) netHandlers[name] = fn end
-function RegisterCommand() end
+local commands = {}
+function RegisterCommand(name, fn) commands[name] = fn end
+local resourceStates = { tLib = 'started' }
+function GetResourceState(name) return resourceStates[name] or 'missing' end
 
 -- The sweep thread would loop forever. It is driven by Wait, which never returns
 -- here, so running the body once and parking it is the whole of what a stub needs
@@ -374,6 +377,31 @@ remove(2, 900)
 check(not listed(900),
     'a player other than the one who parked the car could not silence it; the remove handler '
     .. 'has grown an ownership or permission check it is documented not to have')
+
+-- ── tchirp_diag names the siren providers a help request needs ─────────────
+-- What the server can see of them: which export-based providers are running, the
+-- tLib floor, and the tLS overlap, which is the one configuration that makes a
+-- car chirp twice.
+local function diagOutput()
+    local before = #printed
+    commands.tchirp_diag(0, {}, 'tchirp_diag')
+    local lines = {}
+    for i = before + 1, #printed do lines[#lines + 1] = printed[i] end
+    return table.concat(lines, '\n')
+end
+
+local quiet = diagOutput()
+check(quiet:find('Jace3483_JLS', 1, true) and quiet:find('missing', 1, true),
+    'the diag does not list the provider resources and their state')
+check(not quiet:find('can chirp twice', 1, true), 'the tLS overlap was reported with no tLS running')
+
+resourceStates.tLS = 'started'
+check(diagOutput():find('can chirp twice', 1, true),
+    'tLS running next to tChirp was not called out as a double-chirp risk')
+resourceStates.tLS = nil
+resourceStates.tELS = 'started'
+check(diagOutput():find('can chirp twice', 1, true), 'the old tELS name was not recognised')
+resourceStates.tELS = nil
 
 print = realPrint
 print('PASS chirp-server.lua')

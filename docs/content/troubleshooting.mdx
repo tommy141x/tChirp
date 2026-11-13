@@ -61,6 +61,26 @@ Still happening on the current build means your ELS leaves GTA's own siren audio
 
 A **front** seat clears it; a rear seat does not. If it survives that, the vehicle is gone but its network ID is still listed, and those are swept every 5 seconds.
 
+## Asking for help
+
+Send these, as text rather than a screenshot:
+
+1. **`tchirp_diag`** from the server console: the tChirp and tLib versions, who may chirp, the siren provider setting, which of tLS and JLS are running, the config check, and how many cars are chirping.
+2. **The Providers row of `/tchirp`**, read while sitting in the car with its siren on. It is the one thing the server cannot see: whether LVC, ELS-FiveM or ALS ever reach tChirp.
+3. **The car's spawn name**, and the line `Will chirp on park` from the same dialog.
+4. Whether `Config.sirenSystem` is pinned, and whether the console shows a `park kill` line with `Config.debug = true`.
+
+Take the current build first: it includes the fixes for LVC park kills never chirping and for every car with its lights on chirping on exit.
+
+## On a tLS car, tLS owns the chirp
+
+tLS has its own park chirp: the `park_chirp` rule in its trigger editor. A car that has that rule **and** a `Config.chirpAssignments` entry here can chirp twice. Per vehicle, use one:
+
+- **tLS-controlled cars:** use tLS's park chirp, and leave the model out of `Config.chirpAssignments`.
+- **Everything else:** tChirp. It still reads tLS as its siren provider, so a tLS car you want tChirp to chirp for works, as long as tLS's rule is not also on.
+
+tChirp cannot tell which cars carry the rule, so it does not decide for you. `tchirp_diag` prints a warning whenever tLS is running next to it.
+
 ## Errors and config messages
 
 | Message | Cause and fix |

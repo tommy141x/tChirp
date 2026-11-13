@@ -62,10 +62,19 @@ local lvcTone, lvcVehicle = 0, 0
 local alsActive, alsVehicle = false, 0
 local elsState, elsVehicle = 0, 0
 
+-- How many times each event-driven provider has spoken to this client since it
+-- started. Three of the six providers push state rather than being asked, so
+-- "this provider is installed but tChirp never hears it" (a build that sends a
+-- different event, a pinned name, the wrong resource) and "it is not installed"
+-- look identical from the car. A count of zero after driving a car with the
+-- siren on is the answer to which one it is; `/tchirp` shows it.
+local heard = { lvc = 0, als = 0, els_fivem = 0 }
+
 -- LVC and LVC Fleet. One event, one cache: Fleet is a fork that kept the
 -- third-party broadcast identical, so it is the same checker below.
 AddEventHandler('lvc:UpdateThirdParty', function(data)
     if not data or data.state_lxsiren == nil then return end
+    heard.lvc = heard.lvc + 1
     if data.state_lxsiren == 0 and lvcTone > 0 and leavingSeat() then return end
     lvcTone = data.state_lxsiren
     lvcVehicle = GetVehiclePedIsIn(PlayerPedId(), false)
@@ -73,11 +82,13 @@ end)
 
 -- ALS — primary and secondary are separate events and either one is a siren.
 AddEventHandler('ALS:PlayPrimarySirenClient', function(vehicle)
+    heard.als = heard.als + 1
     if vehicle == GetVehiclePedIsIn(PlayerPedId(), false) then
         alsActive, alsVehicle = true, vehicle
     end
 end)
 AddEventHandler('ALS:PlaySecondarySirenClient', function(vehicle)
+    heard.als = heard.als + 1
     if vehicle == GetVehiclePedIsIn(PlayerPedId(), false) then
         alsActive, alsVehicle = true, vehicle
     end
@@ -92,6 +103,7 @@ end)
 -- ELS-FiveM broadcasts every player's state to every client, so the sender has
 -- to be filtered down to us before the cache is touched.
 AddEventHandler('els:setSirenState_c', function(sender, newstate)
+    heard.els_fivem = heard.els_fivem + 1
     if tonumber(sender) ~= GetPlayerServerId(PlayerId()) then return end
     local state = newstate or 0
     if state == 0 and elsState > 0 and leavingSeat() then return end
@@ -251,13 +263,19 @@ function tchirpIsSirenActive(vehicle)
     return answer
 end
 
---- What every provider says right now, for `tchirp_diag`. nil included: "not my
---- vehicle" is what an owner debugging a mixed fleet needs to see.
-function tchirpProviderAnswers(vehicle)
+--- What each provider looks like from this client, in cascade order: the
+--- export-based ones by whether their resource is running (and under which
+--- name), the event-based ones by how many events have reached us. For `/tchirp`.
+---
+--- @return table[] { id, running?, resource?, heard? }
+function tchirpProviderReport()
     local out = {}
-    for _, name in ipairs(AUTO_ORDER) do
-        out[name] = checkers[name](vehicle)
+    for _, id in ipairs({ 'tels', 'jls' }) do
+        out[#out + 1] = { id = id, resource = sirenResource(id), running = sirenResource(id) ~= nil }
     end
+    out[#out + 1] = { id = 'lvc', heard = heard.lvc }
+    out[#out + 1] = { id = 'els_fivem', heard = heard.els_fivem }
+    out[#out + 1] = { id = 'als', heard = heard.als }
     return out
 end
 

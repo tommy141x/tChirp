@@ -396,4 +396,35 @@ for _, name in pairs({ 'tels', 'lvc', 'lvc_fleet', 'els_fivem', 'jls', 'als', 'n
         'provider ' .. name .. ' has no display label')
 end
 
+-- ── What the dialog can say about each provider ────────────────────────────
+-- An event-based provider that has never reached us is indistinguishable, from
+-- the car, from one that is not installed. The report is what tells them apart.
+reset()
+local function reportRow(id)
+    for _, row in ipairs(tchirpProviderReport()) do
+        if row.id == id then return row end
+    end
+    error('no report row for ' .. id)
+end
+
+local function count(id) return reportRow(id).heard end
+local lvcBefore, alsBefore, elsBefore = count('lvc'), count('als'), count('els_fivem')
+
+check(reportRow('tels').running == false, 'tLS is not running here and must say so')
+install('tLS', function() return 0 end)
+check(reportRow('tels').running == true and reportRow('tels').resource == 'tLS',
+    'a running tLS is reported under the name that is running')
+reset()
+install('tELS', function() return 0 end)
+check(reportRow('tels').resource == 'tELS', 'the old name is reported when it is the one running')
+
+myVehicle = VEH
+fire('lvc:UpdateThirdParty', { state_lxsiren = 1 })
+fire('lvc:UpdateThirdParty', { state_lxsiren = nil })
+check(count('lvc') == lvcBefore + 1, 'a valid LVC event counts once and a malformed one not at all')
+fire('ALS:PlayPrimarySirenClient', OTHER)
+check(count('als') == alsBefore + 1, 'ALS counts an event about any vehicle: it proves the resource speaks')
+fire('els:setSirenState_c', 99, 1)
+check(count('els_fivem') == elsBefore + 1, 'ELS-FiveM counts a broadcast from another player: it proves the resource speaks')
+
 print('PASS sirens.lua')

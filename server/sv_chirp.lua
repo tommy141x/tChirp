@@ -231,7 +231,25 @@ tlib.diag.command({
         if type(tchirpAccessDescribe) == 'function' then
             ctx.line('who may chirp: %s', tchirpAccessDescribe())
         end
+        ctx.line('tLib floor: %s, tLib state: %s',
+            ctx.meta(GetCurrentResourceName(), 'tlib_min_version'), ctx.resourceState('tLib'))
         ctx.line('siren provider: %s', tostring(configured.sirenSystem))
+        -- The two export-based providers are the only ones the server can see.
+        -- LVC, ELS-FiveM and ALS push events to each client, so whether tChirp
+        -- hears them is answered in game by `/tchirp`, not here.
+        for _, name in ipairs({ 'tLS', 'tELS', 'Burkhardt_Software_JLS', 'Jace3483_JLS' }) do
+            ctx.line('  %-24s %s', name, ctx.resourceState(name))
+        end
+        for provider, name in pairs(configured.sirenResources or {}) do
+            ctx.line('  Config.sirenResources.%s = %s (%s)', provider, tostring(name),
+                ctx.resourceState(tostring(name)))
+        end
+        if GetResourceState('tLS') == 'started' or GetResourceState('tELS') == 'started' then
+            ctx.line('tLS is running. It has its own park chirp (the park_chirp rule in its editor), and')
+            ctx.line('a car using both can chirp twice (not measured in game). Per vehicle, use one: tLS for a car it controls,')
+            ctx.line('tChirp for the rest. tChirp does not know which cars have the rule.')
+        end
+        ctx.line('for LVC, ELS-FiveM and ALS: run /tchirp in a car with its siren on and read "Providers".')
         ctx.line('interval %d-%d ms, duration %d-%d ms',
             configured.chirpMinIntervalMs, configured.chirpMaxIntervalMs,
             configured.chirpMinDurationMs, configured.chirpMaxDurationMs)

@@ -120,6 +120,27 @@ local function buildFields()
             description = 'Something is on the list, but not near enough to you to be the thing you can hear.' }
     end
 
+    -- What each provider looks like from this client. The row an owner pastes
+    -- into a help request: it says whether tLS/JLS are running and whether the
+    -- event-based ones have ever reached tChirp, which `Provider:` below cannot.
+    local seen = {}
+    for _, row in ipairs(tchirpProviderReport()) do
+        local label = TCHIRP_PROVIDER_LABELS[row.id] or row.id
+        if row.resource ~= nil or row.running ~= nil then
+            seen[#seen + 1] = row.running and ('%s running (%s)'):format(label, row.resource)
+                or ('%s not running'):format(label)
+        else
+            seen[#seen + 1] = row.heard > 0 and ('%s heard %d time%s'):format(label, row.heard, row.heard == 1 and '' or 's')
+                or ('%s never heard'):format(label)
+        end
+    end
+    fields[#fields + 1] = { id = 'providersSeen', type = 'display',
+        label = 'Providers: ' .. table.concat(seen, ' · '),
+        description = 'tLS and JLS are asked by export, so they count only while their resource is running. '
+        .. 'LVC, ELS-FiveM and ALS push their state to tChirp; "never heard" after sitting in a car '
+        .. 'with its siren on means that system is not installed or does not send the event tChirp '
+        .. 'listens for. tLS has its own park chirp, so a tLS car should use one or the other.' }
+
     -- Config facts, so an owner can confirm from in game what the file says.
     -- `tchirp_diag` remains the full report.
     local modelCount = 0
