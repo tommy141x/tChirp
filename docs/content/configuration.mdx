@@ -45,7 +45,7 @@ tChirp asks one question: **was the siren on?** The default, `auto`, covers ever
 | Advanced Lighting System | the four `ALS:*SirenClient` events | No | **Either** siren counts as on |
 | Plain GTA siren | `IsVehicleSirenAudioOn(vehicle)` | No | The fallback when nothing else claims the car |
 
-tLS also has its own park chirp. On a car that uses it, leave the model out of `Config.chirpAssignments` or it can chirp twice — see [On a tLS car, tLS owns the chirp](/docs/tChirp/troubleshooting#on-a-tls-car-tls-owns-the-chirp).
+tLS also has its own park chirp. A car tLS is already chirping is skipped by tChirp, so it chirps once — see [On a tLS car, tLS owns the chirp](/docs/tChirp/troubleshooting#on-a-tls-car-tls-owns-the-chirp).
 
 Only tLS and JLS are asked by export, so they are the only two whose folder name matters — and tChirp knows the names both ship under, current and previous, and uses whichever is running. Fill in `Config.sirenResources` only if you renamed a folder yourself. A name there that is not a started resource is ignored rather than trusted, so an old config pinning a name that has since changed upstream still works.
 

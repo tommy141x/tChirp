@@ -67,7 +67,7 @@ It is a reminder, not a siren controller: tChirp never turns a siren on or off. 
 - **Not a siren tone library.** The sounds are native GTA sound names, or a soundset from a resource you already have.
 - **Not a per-player sound.** The chirp is played from the vehicle with `PlaySoundFromEntity`, so every client near the car plays it positionally and it gets quieter as you walk away.
 - **Not usable without tLib.** tLib is free, and tChirp refuses to start below the version it declares rather than failing halfway down a file.
-- **Not something to add on top of tLS.** tLS already chirps on park, per vehicle, through its own `park_kill` rule and Chirp Tone setting. If you run tLS, use that — tChirp is for the servers that do not.
+- **Not a second chirp on a tLS car.** tLS chirps on park, per vehicle, through its own `park_chirp` rule and Chirp Tone setting. On a car tLS is already chirping, tChirp stays quiet; it chirps for every car that does not have the rule.
 
 </Bento>
 
@@ -151,10 +151,11 @@ Nothing else is configured. `Config.sirenSystem` defaults to `auto`, which casca
     Keymaster, because there is no asset to grant.
   </FaqItem>
   <FaqItem q="I already run tLS. Do I want this as well?">
-    No — install one or the other. tLS does the park chirp itself, per vehicle: `park_kill` fires when
-    a driver exits with the siren running, one rule turns it into a chirp, and its Sirens tab picks
-    the tone slot or holds the full siren for the whole chirp. Running both means two resources
-    chirping the same car. tChirp exists for the servers that are **not** on tLS.
+    Only for the cars that do not use tLS's own park chirp. tLS does the park chirp itself, per vehicle:
+    `park_kill` fires when a driver exits with the siren running, one rule turns it into a chirp, and
+    its Sirens tab picks the tone slot or holds the full siren for the whole chirp. When both are set up
+    for one car, tChirp asks tLS before each chirp and skips it while tLS is chirping that car, so it
+    chirps once. tChirp is for the cars and servers that are **not** on that rule.
   </FaqItem>
   <FaqItem q="Do I need any ELS at all to use it?">
     No. It reads six siren systems — tLS, Luxart Vehicle Control, LVC Fleet, ELS-FiveM, JLS and

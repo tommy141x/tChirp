@@ -96,6 +96,9 @@ tlib.diag = dofile(path('../tLib/shared/imports/diag/shared.lua'))
 -- handler under test. Telemetry.warn calls GetCurrentResourceName unguarded,
 -- which the stub at the top of this file covers.
 tlib.telemetry = dofile(path('../tLib/shared/imports/telemetry/shared.lua'))
+-- The real limiter too: the flood guard on both events is tlib.ratelimit.tokens, and a
+-- stub would let a wrong burst or refill pass the 40-in-one-tick check below.
+tlib.ratelimit = dofile(path('../tLib/shared/imports/ratelimit/server.lua'))
 dofile(path('config.lua'))
 dofile(path('shared/config-spec.lua'))
 -- tlib.access, THE REAL MODULE, and sv_access.lua on top of it. The gate is the
@@ -380,8 +383,8 @@ check(not listed(900),
 
 -- ── tchirp_diag names the siren providers a help request needs ─────────────
 -- What the server can see of them: which export-based providers are running, the
--- tLib floor, and the tLS overlap, which is the one configuration that makes a
--- car chirp twice.
+-- tLib floor, and the tLS overlap, the one configuration with two chirp
+-- authorities, where the diag says which one wins.
 local function diagOutput()
     local before = #printed
     commands.tchirp_diag(0, {}, 'tchirp_diag')
@@ -393,14 +396,14 @@ end
 local quiet = diagOutput()
 check(quiet:find('Jace3483_JLS', 1, true) and quiet:find('missing', 1, true),
     'the diag does not list the provider resources and their state')
-check(not quiet:find('can chirp twice', 1, true), 'the tLS overlap was reported with no tLS running')
+check(not quiet:find('skips a car tLS is already chirping', 1, true), 'the tLS overlap was reported with no tLS running')
 
 resourceStates.tLS = 'started'
-check(diagOutput():find('can chirp twice', 1, true),
-    'tLS running next to tChirp was not called out as a double-chirp risk')
+check(diagOutput():find('skips a car tLS is already chirping', 1, true),
+    'tLS running next to tChirp was not called out')
 resourceStates.tLS = nil
 resourceStates.tELS = 'started'
-check(diagOutput():find('can chirp twice', 1, true), 'the old tELS name was not recognised')
+check(diagOutput():find('skips a car tLS is already chirping', 1, true), 'the old tELS name was not recognised')
 resourceStates.tELS = nil
 
 print = realPrint

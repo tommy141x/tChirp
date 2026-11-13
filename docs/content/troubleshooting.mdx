@@ -74,18 +74,18 @@ Take the current build first: it includes the fixes for LVC park kills never chi
 
 ## On a tLS car, tLS owns the chirp
 
-tLS has its own park chirp: the `park_chirp` rule in its trigger editor. A car that has that rule **and** a `Config.chirpAssignments` entry here can chirp twice. Per vehicle, use one:
+tLS has its own park chirp: the `park_chirp` rule in its trigger editor. When both are set up for a car, tLS is the one that chirps. Before each chirp tChirp asks tLS whether it is already chirping that car and, if it is, skips its own. Per vehicle:
 
-- **tLS-controlled cars:** use tLS's park chirp, and leave the model out of `Config.chirpAssignments`.
-- **Everything else:** tChirp. It still reads tLS as its siren provider, so a tLS car you want tChirp to chirp for works, as long as tLS's rule is not also on.
+- **A car with the `park_chirp` rule:** tLS chirps it. tChirp skips every chirp tLS is playing, so the car chirps once.
+- **Everything else, including a tLS car with no rule:** tChirp, as before. It still reads tLS as its siren provider.
 
-tChirp cannot tell which cars carry the rule, so it does not decide for you. `tchirp_diag` prints a warning whenever tLS is running next to it.
+This needs a tLS that answers `GetLightState`. On an older tLS, or on the old tELS name, tChirp cannot ask and plays as it always did, so leave a car you give tLS's rule out of `Config.chirpAssignments` there. `tchirp_diag` prints a note whenever tLS is running next to tChirp, and the Providers row of `/tchirp` counts the chirps tChirp skipped.
 
 ## Errors and config messages
 
 | Message | Cause and fix |
 | --- | --- |
-| `requires tLib v1.0 or newer` | Update tLib |
+| `requires tLib v1.1.1 or newer` | Update tLib |
 | `No such export`, or tChirp fails to start | tLib was not started first. `ensure tLib` above `ensure tChirp` |
 | `attempt to index a function value` | Same cause, or a tLib too old to have the module tChirp asked for |
 | `Config.sirenSystem must be one of ...` | A provider name that does not exist. See [Siren provider](/docs/tChirp/configuration#siren-provider) |

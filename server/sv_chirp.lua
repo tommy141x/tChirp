@@ -71,36 +71,22 @@ end
 
 local RATE_WINDOW_MS = 10000
 local RATE_MAX = 12
-local rate = {}
 
-local function withinRate(src)
-    local now = GetGameTimer()
-    local bucket = rate[src]
-    if not bucket or now - bucket.since >= RATE_WINDOW_MS then
-        rate[src] = { since = now, count = 1 }
-        return true
-    end
-    bucket.count = bucket.count + 1
-    if bucket.count > RATE_MAX then
-        -- One line per window, not per event: the point is to notice a flood, and
-        -- a log line per dropped event IS the flood, moved to disk.
-        if bucket.count == RATE_MAX + 1 then
-            log(('player %d is sending chirp events faster than %d per %ds; dropping the rest')
-                :format(src, RATE_MAX, RATE_WINDOW_MS / 1000), tlib.logger.WARN)
-            -- Once per window, same reason as the log line. No player id in the
-            -- code -- the code is the grouping key, and a per-player code makes
-            -- every flood its own group of one.
-            tlib.telemetry.warn('chirp.rate.exceeded', 'limit',
-                ('a client exceeded %d chirp events per %ds'):format(RATE_MAX, RATE_WINDOW_MS / 1000))
-        end
-        return false
-    end
-    return true
-end
-
-AddEventHandler('playerDropped', function()
-    rate[source] = nil
-end)
+-- One line and one telemetry warning per window, not per event: the point is to
+-- notice a flood, and a log line per dropped event IS the flood, moved to disk.
+-- No player id in the telemetry code -- the code is the grouping key, and a
+-- per-player code makes every flood its own group of one.
+local overRate = tlib.ratelimit.tokens('chirpEvents', {
+    burst = RATE_MAX,
+    refillPerSecond = RATE_MAX / (RATE_WINDOW_MS / 1000),
+    logWindowMs = RATE_WINDOW_MS,
+    onRefuse = function(src)
+        log(('player %d is sending chirp events faster than %d per %ds; dropping the rest')
+            :format(src, RATE_MAX, RATE_WINDOW_MS / 1000), tlib.logger.WARN)
+        tlib.telemetry.warn('chirp.rate.exceeded', 'limit',
+            ('a client exceeded %d chirp events per %ds'):format(RATE_MAX, RATE_WINDOW_MS / 1000))
+    end,
+})
 
 RegisterNetEvent('tchirp:AddChirpVehicle', function(netId, soundCfg)
     local src = source
@@ -111,7 +97,7 @@ RegisterNetEvent('tchirp:AddChirpVehicle', function(netId, soundCfg)
     if soundCfg.ref ~= nil and type(soundCfg.ref) ~= 'string' and type(soundCfg.ref) ~= 'number' then
         return
     end
-    if not withinRate(src) then return end
+    if overRate(src) then return end
     -- AFTER the shape checks and the rate floor: on a job- or item-gated server
     -- `tlib.access` reaches into a framework's core object or an inventory, and
     -- neither a malformed payload nor a flood should make the server do that.
@@ -161,7 +147,7 @@ end)
 RegisterNetEvent('tchirp:RemoveChirpVehicle', function(netId)
     local src = source
     if type(netId) ~= 'number' or not chirpVehicles[netId] then return end
-    if not withinRate(src) then return end
+    if overRate(src) then return end
 
     -- Not restricted to the player who added it: the officer who parks the car
     -- and the officer who takes it out are routinely different people, so an
@@ -245,9 +231,9 @@ tlib.diag.command({
                 ctx.resourceState(tostring(name)))
         end
         if GetResourceState('tLS') == 'started' or GetResourceState('tELS') == 'started' then
-            ctx.line('tLS is running. It has its own park chirp (the park_chirp rule in its editor), and')
-            ctx.line('a car using both can chirp twice (not measured in game). Per vehicle, use one: tLS for a car it controls,')
-            ctx.line('tChirp for the rest. tChirp does not know which cars have the rule.')
+            ctx.line('tLS is running. It has its own park chirp (the park_chirp rule in its editor). tChirp asks tLS')
+            ctx.line('before each chirp and skips a car tLS is already chirping, so a car with the rule chirps once and')
+            ctx.line('every other car stays with tChirp. /tchirp counts the chirps it skipped.')
         end
         ctx.line('for LVC, ELS-FiveM and ALS: run /tchirp in a car with its siren on and read "Providers".')
         ctx.line('interval %d-%d ms, duration %d-%d ms',

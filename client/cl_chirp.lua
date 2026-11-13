@@ -172,20 +172,29 @@ CreateThread(function()
                     -- throws cannot leave the entry due forever.
                     chirpNextTime[netId] = now + nextInterval()
 
-                    local soundId = GetSoundId()
-                    activeSounds[netId] = soundId
-                    PlaySoundFromEntity(soundId, cfg.sound, vehicle, cfg.ref or 0, 0, 0)
+                    -- tLS is already chirping this car from its own park_chirp
+                    -- rule: one chirp, and it is tLS's.
+                    local owner = tchirpOwnerChirping(vehicle)
+                    if owner then
+                        tchirpNoteYield()
+                        log(('chirp skipped — netId %d is being chirped by %s'):format(netId, owner),
+                            tlib.logger.DEBUG)
+                    else
+                        local soundId = GetSoundId()
+                        activeSounds[netId] = soundId
+                        PlaySoundFromEntity(soundId, cfg.sound, vehicle, cfg.ref or 0, 0, 0)
 
-                    log(('chirp — netId %d, sound %s'):format(netId, cfg.sound), tlib.logger.DEBUG)
+                        log(('chirp — netId %d, sound %s'):format(netId, cfg.sound), tlib.logger.DEBUG)
 
-                    -- Its own thread, not a Wait() here: waiting holds the whole
-                    -- list for the length of the chirp, so with three cars parked
-                    -- the second and third each slip a chirp-length past their
-                    -- own timer every round.
-                    CreateThread(function()
-                        Wait(math.random(Config.chirpMinDurationMs, Config.chirpMaxDurationMs))
-                        stopChirp(netId, soundId)
-                    end)
+                        -- Its own thread, not a Wait() here: waiting holds the whole
+                        -- list for the length of the chirp, so with three cars parked
+                        -- the second and third each slip a chirp-length past their
+                        -- own timer every round.
+                        CreateThread(function()
+                            Wait(math.random(Config.chirpMinDurationMs, Config.chirpMaxDurationMs))
+                            stopChirp(netId, soundId)
+                        end)
+                    end
                 end
             end
         end

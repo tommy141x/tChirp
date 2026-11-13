@@ -427,4 +427,47 @@ check(count('als') == alsBefore + 1, 'ALS counts an event about any vehicle: it 
 fire('els:setSirenState_c', 99, 1)
 check(count('els_fivem') == elsBefore + 1, 'ELS-FiveM counts a broadcast from another player: it proves the resource speaks')
 
+-- ── One chirp per car: tLS is asked before tChirp plays ──────────────────────
+-- tLS has its own park chirp. tChirp yields on a car tLS is already chirping,
+-- reading the same flag tLS replicates, and stays the chirper for every car tLS
+-- is not chirping -- one that has no park_chirp rule included.
+reset()
+check(tchirpOwnerChirping(VEH) == nil, 'tLS is not running, so nothing owns the chirp')
+
+local lightState = { chirpActive = false }
+local asked = 0
+install('tLS', function() return 0 end)
+installed.tLS.GetLightState = function(_, vehicle)
+    asked = asked + 1
+    if vehicle ~= VEH then return nil end
+    return lightState
+end
+check(tchirpOwnerChirping(VEH) == nil, 'a tLS car that is not chirping must stay with tChirp')
+check(asked == 1, 'tLS was not asked about the vehicle')
+check(tchirpOwnerChirping(OTHER) == nil, 'a car tLS does not control must stay with tChirp')
+lightState.chirpActive = true
+check(tchirpOwnerChirping(VEH) == 'tLS', 'a car tLS is chirping was not left to tLS: the double chirp')
+lightState.chirpActive = 1
+check(tchirpOwnerChirping(VEH) == 'tLS', 'a bool that arrived as the number 1 was not read as chirping')
+lightState.chirpActive = 0
+check(tchirpOwnerChirping(VEH) == nil, 'a bool that arrived as the number 0 was read as chirping')
+
+-- An older tLS, or tELS, has no GetLightState: the export throws, which must read
+-- as 'not chirping' so tChirp plays as it always did there.
+reset()
+install('tELS', function() return 0 end)
+check(tchirpOwnerChirping(VEH) == nil, 'a tELS with no GetLightState silenced tChirp')
+
+-- The renamed resource is asked under the name that is running.
+reset()
+install('tELS', function() return 0 end)
+installed.tELS.GetLightState = function() return { chirpActive = true } end
+check(tchirpOwnerChirping(VEH) == 'tELS', 'the old resource name was never asked')
+
+-- The yield count is what /tchirp shows.
+reset()
+local before = tchirpProviderReport().yielded
+tchirpNoteYield()
+check(tchirpProviderReport().yielded == before + 1, 'a skipped chirp was not counted')
+
 print('PASS sirens.lua')

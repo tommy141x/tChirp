@@ -171,9 +171,34 @@ local function askExport(resourceKey, vehicle)
     return nil
 end
 
+-- ── One chirp per car: tLS is the authority on a car it is already chirping ──
+--
+-- tLS has its own park chirp (the `park_chirp` rule in its editor) and it holds
+-- that car's `chirpActive` flag, which `GetLightState` returns for a car on any
+-- client (it falls back to the replicated state bag). tChirp cannot tell which
+-- cars carry the rule, so it asks at the moment it would chirp instead. A car
+-- tLS is not chirping, one without the rule included, is still tChirp's. An
+-- older tLS or a tELS has no `GetLightState`; the pcall reads that as "not
+-- chirping" and tChirp plays as before.
+local yielded = 0
+
+--- The name of the tLS resource when it is chirping `vehicle` itself, else nil.
+function tchirpOwnerChirping(vehicle)
+    local name = sirenResource('tels')
+    if not name then return nil end
+    local ok, state = pcall(function()
+        return exports[name]:GetLightState(vehicle)
+    end)
+    if ok and type(state) == 'table' and yes(state.chirpActive) then return name end
+    return nil
+end
+
+--- Counted by cl_chirp.lua each time a chirp was skipped because of the above.
+function tchirpNoteYield() yielded = yielded + 1 end
+
 local checkers = {}
 
-checkers.tels = function(vehicle) return askExport('tels', vehicle) end
+checkers.tels =function(vehicle) return askExport('tels', vehicle) end
 checkers.jls = function(vehicle) return askExport('jls', vehicle) end
 
 checkers.lvc = function(vehicle)
@@ -276,6 +301,7 @@ function tchirpProviderReport()
     out[#out + 1] = { id = 'lvc', heard = heard.lvc }
     out[#out + 1] = { id = 'els_fivem', heard = heard.els_fivem }
     out[#out + 1] = { id = 'als', heard = heard.als }
+    out.yielded = yielded
     return out
 end
 
