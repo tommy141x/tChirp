@@ -198,7 +198,7 @@ function tchirpNoteYield() yielded = yielded + 1 end
 
 local checkers = {}
 
-checkers.tels =function(vehicle) return askExport('tels', vehicle) end
+checkers.tels = function(vehicle) return askExport('tels', vehicle) end
 checkers.jls = function(vehicle) return askExport('jls', vehicle) end
 
 checkers.lvc = function(vehicle)
