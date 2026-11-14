@@ -20,7 +20,7 @@ No version heading is cut here on purpose. The last release is 2.0.0 of 10-26.
 
 ## Changed
 
-- Requires tLib 1.1.1 or newer. The chirp-event flood guard is `tlib.ratelimit.tokens`: the same 12
+- Requires tLib 1.2.0 or newer. The chirp-event flood guard is `tlib.ratelimit.tokens`: the same 12
   events per 10 seconds per player, one log line and one telemetry warning per window.
 
 ## Docs

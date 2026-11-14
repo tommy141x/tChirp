@@ -13,12 +13,12 @@ lua54 'yes'
 
 dependency 'tLib'
 
--- 1.1.1 is the first tLib with `ratelimit.tokens`, which guards the chirp events.
+-- 1.2.0 is the first tLib with `ratelimit.tokens`, which guards the chirp events.
 -- Older ones also lack `occupancy` and `diag.command`. A missing tLib module is a
 -- truthy export proxy, not nil, so on an older tLib no guard catches it and you
 -- get "attempt to index a function value" partway down a script instead of
 -- "update tLib".
-tlib_min_version '1.1.1'
+tlib_min_version '1.2.0'
 
 shared_scripts {
     '@tLib/imports.lua',

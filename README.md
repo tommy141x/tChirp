@@ -11,7 +11,7 @@ the front seat. That is all it does; tChirp never turns a siren on or off.
 Free, MIT-licensed, and not escrowed. There is no encrypted file in it.
 
 - Published documentation: <https://timmygstudios.com/docs/tChirp>
-- Requires [tLib](https://timmygstudios.com/docs/tLib) v1.1.1 or newer, which is also free
+- Requires [tLib](https://timmygstudios.com/docs/tLib) v1.2.0 or newer, which is also free
 
 ## Layout
 
