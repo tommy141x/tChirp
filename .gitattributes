@@ -1,0 +1,4 @@
+# The secret gate byte-compares these against its canonical copy. A CRLF checkout
+# (Windows, core.autocrlf) fails that comparison and breaks the shell hook.
+.githooks/* text eol=lf
+.gitea/workflows/*.yml text eol=lf
